@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Folder Prototype</title>
+    <style>
+        /* CSS reset & variables */
+        :root {
+            --primary-color: #FF6B4A;
+            --bg-color: #FFFFFF;
+            --text-main: #222222;
+            --text-sub: #b0b0b0;
+            --border-color: #f0f0f0;
+            --search-bg: #F5F6F8;
+            --folder-bg: #D9DBDF;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+        }
+        #app {
+            width: 100%;
+            max-width: 393px;
+            height: 100vh;
+            background-color: var(--bg-color);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* StatusBar Dummy */
+        .status-bar {
+            height: 54px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px 0 32px;
+            font-size: 15px;
+            font-weight: 600;
+            position: relative;
+            z-index: 10;
+        }
+        .dynamic-island {
+            width: 120px;
+            height: 35px;
+            background: black;
+            border-radius: 20px;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: 5px;
+        }
+        .status-icons {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        /* Screens */
+        .screen {
+            position: absolute;
+            top: 54px; /* below status bar */
+            left: 0;
+            width: 100%;
+            height: calc(100% - 54px);
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 1;
+        }
+        #screen1 {
+            transform: translateX(0);
+        }
+        #screen2 {
+            transform: translateX(100%);
+            z-index: 5;
+        }
+
+        /* Screen 1 */
+        .tabs {
+            display: flex;
+            height: 48px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .tab {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            color: #d0d0d0;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tab.active {
+            color: var(--text-main);
+            border-bottom: 2px solid var(--text-main);
+        }
+        
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 20px 16px;
+        }
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .filter-btn {
+            background-color: var(--search-bg);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #444;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-sub);
+            font-size: 16px;
+            line-height: 1.6;
+            text-align: center;
+            margin-bottom: 100px;
+        }
+
+        .fab {
+            position: absolute;
+            bottom: 100px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background-color: var(--primary-color);
+            border-radius: 22px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 36px;
+            font-weight: 300;
+            box-shadow: 0 4px 12px rgba(255, 107, 74, 0.3);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 84px; /* iOS style height */
+            background-color: white;
+            display: flex;
+            justify-content: space-around;
+            padding-top: 12px;
+            box-shadow: 0 -1px 0 rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: #ccc;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 60px;
+        }
+        .nav-item.active {
+            color: var(--primary-color);
+        }
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .nav-icon svg {
+            width: 24px; height: 24px;
+        }
+
+        #screen3 {
+            transform: translateX(100%);
+            z-index: 10;
+            background-color: #000;
+            overflow: hidden;
+        }
+        /* Screen 2 */
+        .top-bar-s2 {
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            height: 48px;
+        }
+        .back-btn {
+            cursor: pointer;
+            padding: 5px;
+            color: var(--text-main);
+        }
+
+        .s2-content {
+            padding: 0 20px;
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 100px;
+        }
+        
+        .page-title {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .page-subtitle {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--text-sub);
+            margin-bottom: 32px;
+        }
+
+        .folder-upload-area {
+            background-color: var(--folder-bg);
+            height: 132px;
+            width: 160px;
+            margin: 0 auto 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding-top: 12px;
+            color: #999;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            position: relative;
+            clip-path: url(#folderClip);
+            -webkit-clip-path: url(#folderClip);
+            overflow: hidden;
+        }
+        .folder-plus {
+            font-size: 28px;
+            font-weight: 300;
+            margin-bottom: 4px;
+            color: #a0a0a0;
+            z-index: 1;
+        }
+        #file-input {
+            display: none;
+        }
+
+        /* Screen 3 */
+        .edit-touch-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+            background-color: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .top-bar-s3 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            height: 48px;
+            color: white;
+            z-index: 10;
+            position: relative;
+        }
+        .s3-btn {
+            cursor: pointer;
+            padding: 5px;
+            color: white;
+        }
+        .s3-apply {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        #edit-img {
+            position: absolute;
+            transform-origin: center center;
+            cursor: grab;
+            will-change: transform;
+        }
+        #edit-img:active {
+            cursor: grabbing;
+        }
+        .s3-bottom {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 50px;
+            z-index: 20;
+            padding-bottom: 20px;
+        }
+        .tool-icon {
+            cursor: pointer;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .search-bar {
+            background-color: var(--search-bg);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .search-icon {
+            color: #b0b0b0;
+        }
+        .search-input {
+            border: none;
+            background: none;
+            outline: none;
+            width: 100%;
+            font-size: 15px;
+            color: var(--text-main);
+        }
+        .search-input::placeholder {
+            color: #b0b0b0;
+        }
+
+        .list-item {
+            display: flex;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .item-thumb {
+            width: 44px;
+            height: 60px;
+            background-color: #888;
+            border-radius: 4px;
+            margin-right: 14px;
+            flex-shrink: 0;
+        }
+        .item-info {
+            flex: 1;
+        }
+        .item-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+        .item-date {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 6px;
+        }
+        .item-meta {
+            font-size: 12px;
+            color: #b0b0b0;
+            display: flex;
+            align-items: center;
+        }
+        .item-action {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #d0d0d0;
+        }
+
+        .bottom-action-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 16px 20px 34px; 
+            background-color: white;
+            z-index: 10;
+        }
+        .btn-done {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Screen 4 & Grid */
+        .folder-grid {
+            display: none;
+            padding: 20px;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            flex: 1;
+            align-content: flex-start;
+        }
+        .folder-card { width: 100%; position: relative; }
+        .folder-card-inner {
+            width: 160px; height: 132px; position: relative;
+            clip-path: url(#folderClip); -webkit-clip-path: url(#folderClip);
+            margin: 0 auto; overflow: hidden; display: flex; align-items: flex-end;
+            background-color: var(--folder-bg);
+        }
+        .folder-card-img {
+            position: absolute; top: 0; left: 0;
+            transform-origin: top left;
+        }
+        .folder-card-gradient {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 60%;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); z-index: 2;
+        }
+        .folder-card-text { position: relative; z-index: 3; color: white; padding: 12px; width: 100%; }
+        .folder-card-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+        .folder-card-meta { font-size: 11px; color: rgba(255,255,255,0.8); display: flex; align-items: center; gap: 4px; }
+        
+        #screen4 { transform: translateX(100%); z-index: 15; background-color: var(--bg-color); }
+        .s4-content { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .folder-preview-area {
+            width: 160px; height: 132px; margin-top: 40px; position: relative;
+            clip-path: url(#folderClip); -webkit-clip-path: url(#folderClip);
+            background-color: var(--folder-bg); overflow: hidden;
+        }
+        .name-input {
+            width: 220px; padding: 14px; border: none; background-color: #f5f5f5;
+            border-radius: 8px; text-align: center; font-size: 16px; color: var(--text-main);
+            margin-top: 24px; outline: none;
+        }
+        .name-input::placeholder { color: #b0b0b0; }
+        .btn-done-s4 {
+            position: absolute; bottom: 34px; left: 20px; width: calc(100% - 40px);
+            background-color: #d0d0d0; color: white; border: none; border-radius: 14px;
+            padding: 16px; font-size: 16px; font-weight: 600; cursor: pointer;
+            transition: background-color 0.2s; pointer-events: none; text-align: center;
+        }
+        .btn-done-s4.active { background-color: var(--primary-color); pointer-events: auto; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- SVG Definitions For Folder Masks -->
+        <svg width="0" height="0" style="position: absolute;">
+            <defs>
+                <clipPath id="folderClip">
+                    <path d="M 0 8 A 8 8 0 0 1 8 0 L 76 0 L 86 14 L 152 14 A 8 8 0 0 1 160 22 L 160 124 A 8 8 0 0 1 152 132 L 8 132 A 8 8 0 0 1 0 124 Z"/>
+                </clipPath>
+            </defs>
+        </svg>
+
+        <div class="status-bar">
+            <span>9:41</span>
+            <div class="dynamic-island"></div>
+            <div class="status-icons">
+                <svg width="18" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+                <svg width="24" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12z"/></svg>
+            </div>
+        </div>
+
+        <!-- Screen 1: Folder List -->
+        <div id="screen1" class="screen">
+            <div class="tabs">
+                <div class="tab">기록</div>
+                <div class="tab active">폴더</div>
+            </div>
+
+            <div class="header-actions">
+                <div class="header-title">폴더</div>
+                <div class="filter-btn">
+                    필터
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+            </div>
+
+            <div class="empty-state">
+                폴더가 없어요<br>새로운 폴더를 만들어볼까요?
+            </div>
+            
+            <div class="folder-grid" id="main-folder-grid"></div>
+
+            <div class="fab" onclick="goToScreen('screen2')">
+                +
+            </div>
+
+            <div class="bottom-nav">
+                <div class="nav-item">
+                    <div class="nav-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    </div>
+                    <span>홈</span>
+                </div>
+                <div class="nav-item">
+                    <div class="nav-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                    </div>
+                    <span>좋아요</span>
+                </div>
+                <div class="nav-item active">
+                    <div class="nav-icon">
+                        <!-- Calendar Icon custom -->
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                            <circle cx="9" cy="15" r="1.5" fill="currentColor" stroke="none"></circle>
+                            <circle cx="15" cy="15" r="1.5" fill="currentColor" stroke="none"></circle>
+                        </svg>
+                    </div>
+                    <span>내 캘린더</span>
+                </div>
+                <div class="nav-item">
+                    <div class="nav-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                    </div>
+                    <span>관극기록</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 2: Folder Create -->
+        <div id="screen2" class="screen">
+            <div class="top-bar-s2">
+                <div class="back-btn" onclick="goToScreen('screen1')">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </div>
+            </div>
+
+            <div class="s2-content">
+                <div class="page-title">폴더를 생성할게요!</div>
+                <div class="page-subtitle">폴더 안에 들어 갈 기록을 선택해주세요</div>
+
+                <div class="folder-upload-area" onclick="document.getElementById('file-input').click()">
+                    <div class="folder-plus">+</div>
+                    <div style="z-index: 1;">이미지 추가</div>
+                </div>
+                <input type="file" id="file-input" accept="image/*">
+
+                <div class="search-bar">
+                    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" class="search-input" placeholder="작품이름을 검색하세요">
+                </div>
+
+                <!-- List Items (Dummy Data) -->
+                <div class="list-item">
+                    <div class="item-thumb"></div>
+                    <div class="item-info">
+                        <div class="item-title">오늘 밤, 세계에서 이 사랑이 사라진</div>
+                        <div class="item-date">25.12.03</div>
+                        <div class="item-meta">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                            2개 <span style="margin:0 6px;color:#eee">|</span> 
+                            <span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#f0f0f0;font-size:10px;">★</span>
+                        </div>
+                    </div>
+                    <div class="item-action">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d0d0d0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="8 12 12 16 16 12"></polyline></svg>
+                    </div>
+                </div>
+
+                <div class="list-item">
+                    <div class="item-thumb"></div>
+                    <div class="item-info">
+                        <div class="item-title">오늘 밤, 세계에서 이 사랑이 사라진</div>
+                        <div class="item-date">25.12.03</div>
+                        <div class="item-meta">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                            2개 <span style="margin:0 6px;color:#eee">|</span> 
+                            <span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#f0f0f0;font-size:10px;">★</span>
+                        </div>
+                    </div>
+                    <div class="item-action">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d0d0d0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="8 12 12 16 16 12"></polyline></svg>
+                    </div>
+                </div>
+
+                <div class="list-item">
+                    <div class="item-thumb"></div>
+                    <div class="item-info">
+                        <div class="item-title">오늘 밤, 세계에서 이 사랑이 사라진</div>
+                        <div class="item-date">25.12.03</div>
+                        <div class="item-meta">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                            2개 <span style="margin:0 6px;color:#eee">|</span> 
+                            <span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#f0f0f0;font-size:10px;">★</span>
+                        </div>
+                    </div>
+                    <div class="item-action">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d0d0d0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="8 12 12 16 16 12"></polyline></svg>
+                    </div>
+                </div>
+
+                <div class="list-item">
+                    <div class="item-thumb"></div>
+                    <div class="item-info">
+                        <div class="item-title">오늘 밤, 세계에서 이 사랑이 사라진</div>
+                        <div class="item-date">25.12.03</div>
+                        <div class="item-meta">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                            2개 <span style="margin:0 6px;color:#eee">|</span> 
+                            <span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#d0d0d0;font-size:10px;">★</span><span style="color:#f0f0f0;font-size:10px;">★</span>
+                        </div>
+                    </div>
+                    <div class="item-action">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d0d0d0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="8 12 12 16 16 12"></polyline></svg>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="bottom-action-bar">
+                <button class="btn-done" id="btnDone" onclick="finishSetup()">완료</button>
+            </div>
+        </div>
+
+        <!-- Screen 3: Image Edit -->
+        <div id="screen3" class="screen">
+            <!-- Layer 1: Image -->
+            <div class="edit-touch-area" id="edit-touch-area">
+                <img id="edit-img" src="" alt="" style="width: 393px; height: auto;">
+            </div>
+
+            <!-- Layer 2 & 3: Dim Overlay with SVG Hole -->
+            <svg class="dim-overlay" width="100%" height="100%" style="position: absolute; top:0; left:0; pointer-events:none; z-index: 5;">
+                <defs>
+                    <mask id="folderHole">
+                        <rect width="100%" height="100%" fill="white" />
+                        <!-- Centered folder hole (Width 393, Height 325) -->
+                        <svg x="50%" y="50%" width="393" height="324" style="overflow:visible">
+                            <g transform="translate(-196.5, -162)">
+                                <path d="M 0 20 A 20 20 0 0 1 20 0 L 187 0 L 211 34 L 373 34 A 20 20 0 0 1 393 54 L 393 304 A 20 20 0 0 1 373 324 L 20 324 A 20 20 0 0 1 0 304 Z" fill="black"/>
+                            </g>
+                        </svg>
+                    </mask>
+                </defs>
+                <rect width="100%" height="100%" fill="rgba(0,0,0,0.6)" mask="url(#folderHole)" />
+            </svg>
+
+            <div class="top-bar-s3">
+                <div class="s3-btn" onclick="goToScreen('screen2')">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </div>
+                <div class="s3-btn s3-apply" onclick="applyEdit()">
+                    적용
+                </div>
+            </div>
+
+            <div class="s3-bottom">
+                <div class="tool-icon" onclick="rotateImage()">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <polyline points="3 3 3 8 8 8"></polyline>
+                    </svg>
+                </div>
+                <div class="tool-icon" onclick="flipHorizontal()">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="9,6 2,12 9,18" />
+                        <polygon points="15,6 22,12 15,18" />
+                        <line x1="12" y1="4" x2="12" y2="20" stroke-width="2" stroke-dasharray="2 4" />
+                    </svg>
+                </div>
+                <div class="tool-icon" onclick="flipVertical()">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="6,9 12,2 18,9" />
+                        <polygon points="6,15 12,22 18,15" />
+                        <line x1="4" y1="12" x2="20" y2="12" stroke-width="2" stroke-dasharray="2 4" />
+                    </svg>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- Screen 4: Folder Name Set -->
+        <div id="screen4" class="screen">
+            <div class="top-bar-s2" style="justify-content: center; position: relative;">
+                <div class="back-btn" onclick="goToScreen('screen2')" style="position: absolute; left: 16px;">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </div>
+                <div style="font-size: 16px; font-weight: 700; color: var(--text-main);">폴더 이름을 지정해주세요</div>
+            </div>
+
+            <div class="s4-content">
+                <div class="folder-preview-area" id="s4-folder-preview">
+                    <!-- Image will be injected via JS -->
+                </div>
+                
+                <input type="text" id="folder-name-input" class="name-input" placeholder="김야옹" oninput="checkNameInput()">
+            </div>
+            
+            <button class="btn-done-s4" id="btnFinalDone" onclick="completeFolderCreation()">완료</button>
+        </div>
+    </div>
+
+    <script>
+        function goToScreen(screenId) {
+            const s1 = document.getElementById('screen1');
+            const s2 = document.getElementById('screen2');
+            const s3 = document.getElementById('screen3');
+            const s4 = document.getElementById('screen4');
+            
+            if (screenId === 'screen4') {
+                s2.style.transform = 'translateX(-30%)';
+                if(s4) s4.style.transform = 'translateX(0)';
+                setTimeout(() => {
+                    const input = document.getElementById('folder-name-input');
+                    if (input) input.focus();
+                }, 300);
+            } else if (screenId === 'screen3') {
+                s2.style.transform = 'translateX(-30%)';
+                if(s3) s3.style.transform = 'translateX(0)';
+            } else if (screenId === 'screen2') {
+                s1.style.transform = 'translateX(-30%)';
+                s2.style.transform = 'translateX(0)';
+                if(s3) s3.style.transform = 'translateX(100%)';
+                if(s4) s4.style.transform = 'translateX(100%)';
+            } else { // screen1
+                s2.style.transform = 'translateX(100%)';
+                if(s3) s3.style.transform = 'translateX(100%)';
+                if(s4) s4.style.transform = 'translateX(100%)';
+                s1.style.transform = 'translateX(0)';
+            }
+        }
+
+        function checkNameInput() {
+            const input = document.getElementById('folder-name-input');
+            const btn = document.getElementById('btnFinalDone');
+            if (input && btn) {
+                if (input.value.trim().length > 0) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            }
+        }
+
+        function completeFolderCreation() {
+            const nameInput = document.getElementById('folder-name-input');
+            const folderName = nameInput.value.trim() || '김야옹';
+            
+            const grid = document.getElementById('main-folder-grid');
+            const emptyState = document.querySelector('.empty-state');
+            
+            if (emptyState) emptyState.style.display = 'none';
+            if (grid) grid.style.display = 'grid';
+            
+            const previewS4 = document.getElementById('s4-folder-preview');
+            const imgEl = previewS4 && previewS4.querySelector('img') ? previewS4.querySelector('img').cloneNode() : null;
+            
+            const card = document.createElement('div');
+            card.className = 'folder-card';
+            
+            const inner = document.createElement('div');
+            inner.className = 'folder-card-inner';
+            
+            const gradient = document.createElement('div');
+            gradient.className = 'folder-card-gradient';
+            
+            const textDiv = document.createElement('div');
+            textDiv.className = 'folder-card-text';
+            textDiv.innerHTML = `
+                <div class="folder-card-title">${folderName}</div>
+                <div class="folder-card-meta">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                    · 23개
+                </div>
+            `;
+            
+            if(imgEl) {
+                imgEl.className = 'folder-card-img';     
+                inner.appendChild(imgEl);
+            }
+            inner.appendChild(gradient);
+            inner.appendChild(textDiv);
+            card.appendChild(inner);
+            
+            if (grid) grid.appendChild(card);
+            
+            if (nameInput) nameInput.value = '';
+            checkNameInput();
+            
+            goToScreen('screen1');
+        }
+
+        function finishSetup() {
+            const emptyState = document.querySelector('.empty-state');
+            emptyState.innerHTML = '<div style="color:#222;font-weight:600;font-size:18px;">폴더가 생성되었습니다.</div>';
+            goToScreen('screen1');
+        }
+
+        // --- Image Editor State & Logic ---
+        let editScale = 1;
+        let editRotate = 0;
+        let editFlipH = 1;
+        let editFlipV = 1;
+        let editTX = 0;
+        let editTY = 0;
+
+        function applyTransform() {
+            const img = document.getElementById('edit-img');
+            if (!img.naturalWidth) return;
+            
+            const iWidth = 393;
+            const ratio = img.naturalHeight / img.naturalWidth;
+            const iHeight = iWidth * ratio;
+            
+            // Constrain Scale
+            let minScale = 1.0;
+            if (Math.abs(editRotate) % 180 === 90) {
+                minScale = Math.max(393 / iHeight, 324 / iWidth);
+            } else {
+                minScale = Math.max(393 / iWidth, 324 / iHeight);
+            }
+            editScale = Math.max(minScale, editScale);
+
+            // Calculate Visual Dimensions based on Scale and Rotation
+            const W = iWidth * editScale;
+            const H = iHeight * editScale;
+
+            let visW = W;
+            let visH = H;
+            if (Math.abs(editRotate) % 180 === 90) {
+                visW = H;
+                visH = W;
+            }
+
+            // Constrain Translation (Hole is 393 x 324)
+            const maxTX = Math.max(0, (visW - 393) / 2);
+            editTX = Math.max(-maxTX, Math.min(editTX, maxTX));
+
+            const maxTY = Math.max(0, (visH - 324) / 2);
+            editTY = Math.max(-maxTY, Math.min(editTY, maxTY));
+
+            img.style.transform = `translate(${editTX}px, ${editTY}px) rotate(${editRotate}deg) scaleX(${editFlipH * editScale}) scaleY(${editFlipV * editScale})`;
+        }
+
+        // Preview image in folder -> Move to screen 3
+        document.getElementById('file-input').addEventListener('change', function(e) {
+            if(e.target.files && e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    setupEditScreen(e.target.result);
+                }
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        });
+
+        function setupEditScreen(imgSrc) {
+            const img = document.getElementById('edit-img');
+            img.src = imgSrc;
+            img.onload = () => {
+                editScale = 1;
+                editRotate = 0;
+                editFlipH = 1;
+                editFlipV = 1;
+                editTX = 0;
+                editTY = 0;
+                
+                const touchArea = document.getElementById('edit-touch-area');
+                const cWidth = touchArea.offsetWidth; 
+                const cHeight = touchArea.offsetHeight;
+                
+                // Keep image width exactly 393px, auto height based on aspect ratio
+                const iWidth = 393;
+                const ratio = img.naturalHeight / img.naturalWidth;
+                const iHeight = iWidth * ratio;
+                
+                // Center the image entirely in the viewport
+                img.style.left = (cWidth - iWidth) / 2 + 'px';
+                img.style.top = (cHeight - iHeight) / 2 + 'px';
+                
+                applyTransform();
+                goToScreen('screen3');
+            };
+        }
+
+        // Interactions for Drag & Zoom
+        const editArea = document.getElementById('edit-touch-area');
+        let isDragging = false;
+        let startX, startY, initialTX, initialTY;
+        let initialPinchDist = null;
+        let initialScale = 1;
+
+        // Mouse Events
+        editArea.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            initialTX = editTX;
+            initialTY = editTY;
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            editTX = initialTX + (e.clientX - startX);
+            editTY = initialTY + (e.clientY - startY);
+            applyTransform();
+        });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+        
+        editArea.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            editScale += e.deltaY * -0.005;
+            editScale = Math.max(1, editScale);
+            applyTransform();
+        });
+
+        // Touch Events
+        editArea.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                initialTX = editTX;
+                initialTY = editTY;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                initialPinchDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                initialScale = editScale;
+            }
+            e.preventDefault();
+        }, { passive: false });
+        
+        editArea.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && isDragging) {
+                editTX = initialTX + (e.touches[0].clientX - startX);
+                editTY = initialTY + (e.touches[0].clientY - startY);
+                applyTransform();
+            } else if (e.touches.length === 2 && initialPinchDist) {
+                const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                editScale = initialScale * (dist / initialPinchDist);
+                editScale = Math.max(1, editScale);
+                applyTransform();
+            }
+            e.preventDefault();
+        }, { passive: false });
+
+        editArea.addEventListener('touchend', (e) => {
+            if (e.touches.length < 2) initialPinchDist = null;
+            if (e.touches.length === 0) isDragging = false;
+        });
+
+        // Tool Functions
+        function rotateImage() { editRotate -= 90; applyTransform(); }
+        function flipHorizontal() { editFlipH *= -1; applyTransform(); }
+        function flipVertical() { editFlipV *= -1; applyTransform(); }
+
+        // Apply Edit
+        function applyEdit() {
+            const uploadArea = document.querySelector('.folder-upload-area');
+            const imgSrc = document.getElementById('edit-img').src;
+            
+            const img = document.createElement('img');
+            img.src = imgSrc;
+            img.style.position = 'absolute';
+            
+            // Map the 393px-wide view uniformly to the 160px-wide folder
+            const scaleFactor = 160 / 393;
+            
+            // Replicate the base image width proportional to hole width
+            const baseW = 160;
+            const ratio = document.getElementById('edit-img').naturalHeight / document.getElementById('edit-img').naturalWidth;
+            const baseH = baseW * ratio;
+            
+            img.style.width = baseW + 'px';
+            img.style.height = baseH + 'px';
+            
+            // Image center should match hole center natively
+            img.style.left = '0px'; 
+            img.style.top = (132 - baseH) / 2 + 'px';
+            
+            const finalScale = editScale;
+            const finalTX = editTX * scaleFactor;
+            const finalTY = editTY * scaleFactor;
+            
+            img.style.transform = `translate(${finalTX}px, ${finalTY}px) rotate(${editRotate}deg) scaleX(${editFlipH * finalScale}) scaleY(${editFlipV * finalScale})`;
+            
+            uploadArea.innerHTML = '';
+            uploadArea.appendChild(img);
+            
+            const overlay = document.createElement('div');
+            overlay.style.position = 'absolute';
+            overlay.style.top = '0'; 
+            overlay.style.left = '0';
+            overlay.style.width = '100%'; 
+            overlay.style.height = '100%';
+            overlay.style.background = 'rgba(0,0,0,0.4)';
+            overlay.style.display = 'flex';
+            overlay.style.justifyContent = 'center';
+            overlay.style.alignItems = 'center';
+            overlay.style.color = 'white';
+            overlay.style.fontSize = '14px';
+            overlay.style.fontWeight = '500';
+            overlay.style.zIndex = '1';
+            overlay.innerHTML = '이미지 변경';
+            uploadArea.appendChild(overlay);
+            
+            const imgForS4 = img.cloneNode();
+            const previewS4 = document.getElementById('s4-folder-preview');
+            if(previewS4) {
+                previewS4.innerHTML = '';
+                previewS4.appendChild(imgForS4);
+            }
+
+            const doneBtn = document.getElementById('btnDone');
+            if(doneBtn) {
+                doneBtn.innerText = '다음';
+                doneBtn.onclick = () => goToScreen('screen4');
+            }
+            
+            goToScreen('screen2');
+        }
+    </script>
+</body>
+</html>
